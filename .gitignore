@@ -13,5 +13,12 @@ media/
 *.mp4
 *.mov
 *.mkv
+*.webm
 *.wav
 *.mp3
+*.ass
+*.srt.partial
+*.partial
+*.egg-info/
+dist/
+build/
