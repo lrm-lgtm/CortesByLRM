@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11101b">
+  <title>CortesByLRM Studio</title>
+  <link rel="stylesheet" href="/static/studio.css">
+  <script src="/static/studio.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="CortesByLRM Studio">
+      <span class="brand-symbol">C<span class="brand-dot">●</span></span>
+      <span><strong>CORTES<span class="brand-accent">BYLRM</span></strong><small>STUDIO • LOCAL</small></span>
+    </a>
+    <button type="button" id="new-project" class="btn btn-main btn-block"><span>＋</span> Novo projeto</button>
+    <div class="nav-section">PRODUÇÃO</div>
+    <button type="button" class="nav-link is-active" data-tab="studio"><span>▣</span> Studio</button>
+    <button type="button" class="nav-link" data-tab="library"><span>▦</span> Biblioteca</button>
+    <div class="nav-section">PRÓXIMAS FASES</div>
+    <div class="nav-pending"><span>◉</span> Monitor de lives <small>P1</small></div>
+    <div class="nav-pending"><span>↗</span> Publicações <small>P2</small></div>
+    <div class="nav-pending"><span>▥</span> Monetização <small>P2</small></div>
+    <div class="sidebar-bottom">
+      <div class="local-state"><span class="pulse"></span><span>Operação local</span><span id="health-text">verificando</span></div>
+      <div class="fineprint">Sem publicação automática · V0.2</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><span class="breadcrumbs">Projetos</span><span class="sep">›</span><strong id="breadcrumb-title">Studio</strong></div>
+      <div class="topbar-actions">
+        <span class="chip">Vídeos autorizados</span>
+        <span id="toast" class="toast" role="status" aria-live="polite"></span>
+      </div>
+    </header>
+    <div class="content">
+      <section id="studio-tab">
+        <div class="page-intro">
+          <div>
+            <p class="eyebrow">CORTESBYLRM / STUDIO</p>
+            <h1>Seu estúdio de cortes</h1>
+            <p>Abra um vídeo autorizado, marque o trecho, ajuste as legendas e exporte sem sair do navegador.</p>
+          </div>
+          <div class="intro-pill"><span class="pulse"></span> Editor local · arquivos privados</div>
+        </div>
+        <section id="upload-panel" class="panel new-project-panel">
+          <div class="panel-heading"><h2>Criar projeto</h2><span class="step">1 / 3</span></div>
+          <form id="upload-form">
+            <div class="upload-grid">
+              <label class="field field-wide"><span>Vídeo local (até 512 MiB)</span><input id="video-file" type="file" name="video" accept=".mp4,.mov,.mkv,.webm" required></label>
+              <label class="field"><span>Nome do projeto</span><input name="title" type="text" placeholder="Ex.: Entrevista — melhores momentos" maxlength="100"></label>
+              <label class="field"><span>Legendas SRT (opcional)</span><input type="file" name="subtitles" accept=".srt,text/plain"></label>
+              <label class="field"><span>Base de utilização</span>
+                <select name="rights_basis" required><option value="proprio">Vídeo próprio</option><option value="licenciado">Autorização do titular</option><option value="campanha">Campanha autorizada</option></select>
+              </label>
+              <label class="field"><span>Referência da autorização ou titularidade</span><input name="rights_evidence" type="text" required maxlength="1000" placeholder="Link, contrato, referência do material..."></label>
+            </div>
+            <div class="form-footer"><small>A referência informada não é uma verificação jurídica automática. Evite publicar conteúdo sem permissão.</small><button class="btn btn-main" id="upload-button" type="submit">Importar vídeo <span>→</span></button></div>
+          </form>
+        </section>
+        <section id="editor-panel" class="hidden" aria-label="Editor de cortes">
+          <div class="editor-heading">
+            <div><p class="eyebrow">EDIÇÃO MANUAL / V0.2</p><h2 id="project-title">Projeto</h2><p id="source-info" class="muted">—</p></div>
+            <div class="inline-actions"><button type="button" class="btn btn-outline" id="back-projects">Biblioteca</button><button type="button" class="btn btn-outline" id="save-edit">Salvar edição</button></div>
+          </div>
+          <div class="editor-grid">
+            <div class="workspace">
+              <div class="preview-panel">
+                <div class="panel-heading"><h3>Prévia do corte</h3><span class="format-pill">9:16 • vertical</span></div>
+                <div class="video-stage"><div class="portrait-frame"><video id="preview-video" controls playsinline preload="metadata"></video><div id="preview-caption" class="preview-caption"></div></div></div>
+                <div class="preview-footer"><span>Prévia do vídeo original; legenda e recorte finais são aplicados na exportação.</span><span id="video-position">00:00</span></div>
+              </div>
+              <div class="timeline-panel">
+                <div class="panel-heading"><h3>Timeline</h3><span class="muted" id="selected-duration">0 s selecionados</span></div>
+                <div class="time-markers"><span>00:00</span><span id="duration-marker">00:00</span></div>
+                <div class="range-wrap">
+                  <div id="selection-track" class="selection-track"></div>
+                  <input aria-label="Início do corte" id="start-slider" type="range" min="0" max="1" step="0.1" value="0">
+                  <input aria-label="Fim do corte" id="end-slider" type="range" min="0" max="1" step="0.1" value="1">
+                </div>
+                <div class="time-controls">
+                  <label class="field"><span>Início (segundos)</span><input id="start-input" type="number" min="0" step=".1"></label>
+                  <label class="field"><span>Fim (segundos)</span><input id="end-input" type="number" min=".1" step=".1"></label>
+                  <button type="button" class="btn btn-outline" id="mark-in">Marcar início no player</button>
+                  <button type="button" class="btn btn-outline" id="mark-out">Marcar fim no player</button>
+                  <button type="button" class="btn btn-outline" id="play-selection">Reproduzir seleção</button>
+                </div>
+              </div>
+            </div>
+            <div class="inspector">
+              <section class="panel settings-panel">
+                <div class="panel-heading"><h3>Enquadramento</h3><span class="step">2 / 3</span></div>
+                <label class="field"><span>Modo vertical</span>
+                  <select id="fit-mode"><option value="fit">Encaixar (sem cortar)</option><option value="fill">Preencher (crop central)</option></select>
+                </label>
+                <label class="field"><span>Foco horizontal <strong id="focus-label">50%</strong></span><input id="focus-slider" type="range" min="0" max="100" value="50" step="1"></label>
+                <small>O modo preencher pode ocultar áreas laterais. Confira o resultado antes da publicação.</small>
+              </section>
+              <section class="panel suggestion-panel">
+                <div class="panel-heading"><h3>Sugestões de trechos</h3><span class="step">Heurística</span></div>
+                <div id="suggestions" class="suggestions-list"><p class="muted">Importe um arquivo SRT para sugestões de trechos.</p></div>
+              </section>
+              <section class="panel captions-panel">
+                <div class="panel-heading"><h3>Legendas editáveis</h3><span id="caption-count" class="step">0 linhas</span></div>
+                <div id="captions-list" class="captions-list"><p class="muted">Este projeto ainda não tem SRT.</p></div>
+              </section>
+              <section class="panel export-panel">
+                <div class="panel-heading"><h3>Exportação</h3><span class="step">3 / 3</span></div>
+                <label class="confirm-line"><input type="checkbox" id="review-ack"><span>Revisei os direitos de uso, o contexto e a qualidade deste corte.</span></label>
+                <button type="button" class="btn btn-main btn-block" id="export-button">Exportar MP4 legendado</button>
+                <div id="export-status" class="export-status muted">Nenhuma exportação nesta sessão.</div>
+                <a id="download-export" class="btn btn-outline btn-block hidden" download>Baixar vídeo pronto</a>
+              </section>
+            </div>
+          </div>
+        </section>
+      </section>
+      <section id="library-tab" class="hidden">
+        <div class="page-intro"><div><p class="eyebrow">ACERVO</p><h1>Biblioteca</h1><p>Projetos armazenados somente neste computador.</p></div></div>
+        <div id="project-list" class="library-grid"><p class="muted">Carregando projetos...</p></div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
