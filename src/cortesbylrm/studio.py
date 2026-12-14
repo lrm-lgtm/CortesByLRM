@@ -18,7 +18,7 @@ import threading
 from uuid import uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -108,6 +108,17 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
     )
     assets = Path(__file__).resolve().parent / "web"
     api.mount("/static", StaticFiles(directory=assets), name="static")
+
+    @api.middleware("http")
+    async def protect_local_mutations(request, call_next):
+        """Bloqueia páginas de outros domínios tentando alterar dados no localhost."""
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            origin = request.headers.get("origin")
+            expected = f"{request.url.scheme}://{request.headers.get('host', '')}"
+            site = request.headers.get("sec-fetch-site")
+            if (origin is not None and origin != expected) or site == "cross-site":
+                return JSONResponse({"detail": "Origem não autorizada."}, status_code=403)
+        return await call_next(request)
 
     def directory(project_id: str) -> Path:
         if not ID_PATTERN.fullmatch(project_id):
