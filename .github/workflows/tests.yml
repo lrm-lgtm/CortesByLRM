@@ -8,8 +8,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Testes unitários (sem dependências externas)
-        run: PYTHONPATH=src python -m unittest discover -s tests -v
+      - name: Install studio and test dependencies
+        run: python -m pip install -e ".[studio,test]"
+      - name: Check FFmpeg
+        run: |
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+      - name: Run unit and end-to-end tests
+        run: python -m unittest discover -s tests -v
