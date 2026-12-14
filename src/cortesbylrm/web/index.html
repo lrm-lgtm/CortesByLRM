@@ -101,6 +101,11 @@
               </section>
               <section class="panel suggestion-panel">
                 <div class="panel-heading"><h3>Sugestões de trechos</h3><span class="step">Heurística</span></div>
+                <div class="transcription-control">
+                  <button type="button" class="btn btn-outline btn-block" id="transcribe-button" disabled>Transcrever áudio com Whisper local</button>
+                  <small id="transcribe-hint" class="muted">Verificando configuração do Whisper...</small>
+                  <div id="transcribe-status" class="muted" role="status"></div>
+                </div>
                 <div id="suggestions" class="suggestions-list"><p class="muted">Importe um arquivo SRT para sugestões de trechos.</p></div>
               </section>
               <section class="panel captions-panel">

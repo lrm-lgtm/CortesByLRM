@@ -36,7 +36,9 @@ Limites:
 - [ ] Inspeção humana da saída de vídeo real
 
 ### R1: edição útil no dia a dia
-- Transcrição automática local por whisper.cpp e pipeline de diarização opcional.
+- [x] Integração **opcional** com whisper.cpp local: extrair WAV com FFmpeg, gerar SRT, importar no editor e proteger substituição das legendas.
+- [ ] Transcrição real validada com modelo de fala português instalado na máquina-alvo (CI valida apenas integração com stub).
+- [ ] Pipeline de diarização opcional.
 - Separação por palavras e estilos de legendas, incluindo revisão de tempos.
 - Reenquadramento manual por região no player e presets prontos.
 - Histórico de exportações persistente e retomada segura de jobs.
@@ -74,3 +76,12 @@ Limites:
 - Nenhum download externo não autorizado; sem shell injection.
 - Revisão editorial exigida antes de exportar.
 - Testes de intervalo, legenda, autorização declarada, upload e saída FFmpeg.
+
+## Transcrição (R1 experimental)
+- Requer um executável `whisper-cli` e um modelo GGML **multilíngue** instalado pelo operador.
+- Configurar `CORTESBYLRM_WHISPER_MODEL` com o caminho absoluto do modelo; opcionalmente `CORTESBYLRM_WHISPER_CLI`.
+- O editor habilita o botão de transcrição apenas quando ambos estão disponíveis.
+- Máximo de 15 minutos por arquivo na integração beta. Arquivos maiores exigirão segmentação futura.
+- O job gera WAV PCM mono de 16 kHz, executa `whisper-cli -m MODELO -f AUDIO -l pt -osrt -of PREFIXO` e reabre as legendas editáveis.
+- Com legendas existentes, é necessário confirmar substituição; resultados precisam ser revisados para nomes, pontuação e tempos.
+- Não há download automático de modelos, nem inferência garantida sem executável/modelo instalados.

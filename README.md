@@ -2,7 +2,7 @@
 
 Estúdio próprio de cortes verticais, com interface web, motor FFmpeg e biblioteca local. Produção **sem aparecer**, com vídeos próprios/licenciados ou campanhas autorizadas.
 
-> V0.2 em branch de desenvolvimento. Não é um serviço publicado na internet. A integração com YouTube/TikTok/Instagram, monitor de lives, transcrição IA e monetização automatizada **ainda não existem**.
+> V0.2 em branch de desenvolvimento. Não é um serviço publicado na internet. A integração com YouTube/TikTok/Instagram, monitor de lives e monetização automatizada **ainda não existem**. Transcrição local é opcional e exige o whisper.cpp instalado.
 
 ## Executar a versão Studio (Python 3.10+)
 
@@ -37,6 +37,14 @@ O arquivo de mídia e o projeto ficam em ~/.cortesbylrm/projects/ (ou no diretó
 - Abra o vídeo, selecione o trecho na timeline e ajuste fit/fill.
 - Revise as legendas, salve, marque a confirmação editorial e exporte.
 - Ao terminar, clique em **Baixar vídeo pronto**. A saída final é 1080×1920 H.264/AAC (quando existe áudio), com legenda embutida se o projeto tiver SRT.
+
+### Transcrição automática opcional, sem assinatura
+
+Para habilitar o botão **Transcrever áudio com Whisper local**, instale [whisper.cpp](https://github.com/ggml-org/whisper.cpp), seu executável `whisper-cli` e um modelo GGML **multilíngue**, como `ggml-base.bin`. Os modelos `*.en.bin` são voltados ao inglês e não devem ser usados para o português.
+
+Defina a variável de ambiente `CORTESBYLRM_WHISPER_MODEL` para o caminho completo do modelo. Se o comando `whisper-cli` não estiver no PATH, defina também `CORTESBYLRM_WHISPER_CLI` para o executável. Reinicie o Studio. O status do Whisper aparecerá no editor.
+
+O Studio extrai WAV mono de 16 kHz e pede ao CLI um SRT em português. É necessário conferir ortografia, nomes, sincronismo e sentido antes de publicar. A integração beta aceita vídeos de até 15 minutos; não baixa modelos nem envia áudio a serviços externos.
 
 A prévia do browser é aproximada: as legendas embutidas e o recorte real são aplicados pelo FFmpeg. É necessário verificar o MP4 final antes de publicar.
 

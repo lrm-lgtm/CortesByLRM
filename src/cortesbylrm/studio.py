@@ -25,6 +25,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .core import check_rights, parse_srt, suggest_cuts
 from .studio_render import Caption, ass_content, ensure_interval, ffprobe_video, make_command
+from .studio_transcribe import configured_whisper, run_transcription
 
 MAX_VIDEO_BYTES = 512 * 1024 * 1024
 MAX_CAPTION_BYTES = 2 * 1024 * 1024
@@ -64,6 +65,11 @@ class EditPayload(BaseModel):
 
 class ExportRequest(BaseModel):
     acknowledge_review: bool = False
+
+
+class TranscribeRequest(BaseModel):
+    language: str = "pt"
+    replace_existing: bool = False
 
 
 def create_app(data_dir: str | Path | None = None) -> FastAPI:
@@ -114,6 +120,8 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
             "ffmpeg": bool(shutil.which("ffmpeg")),
             "ffprobe": bool(shutil.which("ffprobe")),
             "mode": "local-only",
+            "whisper_available": bool(configured_whisper()),
+            "transcription_limit_seconds": 900,
         }
 
     @api.get("/api/projects")
@@ -332,6 +340,79 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
             dump_json(folder / "jobs" / f"{job_id}.json", record)
             executor.submit(render_worker, json.loads(json.dumps(project)), job_id)
             return record
+
+    def transcription_worker(
+        project_id: str, job_id: str, language: str, replace_existing: bool
+    ) -> None:
+        folder = projects_root / project_id
+        file = folder / "jobs" / f"{job_id}.json"
+        job = load_json(file)
+        job["status"] = "running"
+        job["updated_at"] = now()
+        dump_json(file, job)
+        try:
+            project = read_project(project_id)
+            source = folder / f"source{project['source_suffix']}"
+            srt_file = run_transcription(
+                source, folder / "transcriptions" / job_id, language
+            )
+            text = srt_file.read_text(encoding="utf-8-sig")
+            cues = [
+                {"start": x.start, "end": x.end, "text": x.text}
+                for x in parse_srt(text)
+                if x.start < project["duration"] and x.end > x.start
+            ][:1500]
+            if not cues:
+                raise ValueError("Nenhuma fala reconhecida em formato SRT.")
+            with lock:
+                current = read_project(project_id)
+                if current["edit"]["cues"] and not replace_existing:
+                    raise ValueError(
+                        "O projeto já recebeu legendas; reexecute com confirmação para substituir."
+                    )
+                current["edit"]["cues"] = cues
+                current["updated_at"] = now()
+                save_project(current)
+            job["status"] = "ready"
+            job["captions"] = len(cues)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            job["status"] = "failed"
+            job["error"] = str(exc)[-500:]
+        finally:
+            job["updated_at"] = now()
+            dump_json(file, job)
+
+    @api.post("/api/projects/{project_id}/transcriptions", status_code=202)
+    def create_transcription(project_id: str, request: TranscribeRequest):
+        if request.language not in {"pt", "en", "auto"}:
+            raise HTTPException(422, "Idioma inválido.")
+        if configured_whisper() is None:
+            raise HTTPException(
+                503, "Whisper local não configurado. Instale whisper-cli e defina o modelo GGML."
+            )
+        with lock:
+            project = read_project(project_id)
+            if project["duration"] > 900:
+                raise HTTPException(422, "Beta: transcrição limitada a 15 minutos de vídeo.")
+            if not project["has_audio"]:
+                raise HTTPException(422, "Vídeo sem faixa de áudio.")
+            if project["edit"]["cues"] and not request.replace_existing:
+                raise HTTPException(409, "Projeto já tem legendas. Confirme substituição.")
+            job_id = uuid4().hex
+            record = {
+                "id": job_id, "project_id": project_id, "type": "transcription",
+                "status": "queued", "created_at": now(), "updated_at": now(),
+            }
+            dump_json(directory(project_id) / "jobs" / f"{job_id}.json", record)
+            executor.submit(
+                transcription_worker, project_id, job_id,
+                request.language, request.replace_existing,
+            )
+            return record
+
+    @api.get("/api/projects/{project_id}/jobs/{job_id}")
+    def generic_job_status(project_id: str, job_id: str):
+        return load_json(job_file(directory(project_id), job_id))
 
     @api.get("/api/projects/{project_id}/exports/{job_id}")
     def export_status(project_id: str, job_id: str):
