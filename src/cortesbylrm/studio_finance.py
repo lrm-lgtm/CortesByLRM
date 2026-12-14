@@ -5,6 +5,7 @@ estão em centavos de BRL, sem previsão de renda a partir de views.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
@@ -74,10 +75,18 @@ class PublicationLedger:
                 )
             """)
 
-    def connection(self) -> sqlite3.Connection:
+    @contextmanager
+    def connection(self):
         db = sqlite3.connect(self.filename, timeout=10)
         db.row_factory = sqlite3.Row
-        return db
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     @staticmethod
     def as_public(row: sqlite3.Row) -> dict:
