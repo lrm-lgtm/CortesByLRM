@@ -26,6 +26,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .core import check_rights, parse_srt, suggest_cuts
 from .studio_render import Caption, ass_content, ensure_interval, ffprobe_video, make_command
 from .studio_transcribe import configured_whisper, run_transcription
+from .studio_finance import PublicationLedger
 
 MAX_VIDEO_BYTES = 512 * 1024 * 1024
 MAX_CAPTION_BYTES = 2 * 1024 * 1024
@@ -72,12 +73,33 @@ class TranscribeRequest(BaseModel):
     replace_existing: bool = False
 
 
+class PublicationCreate(BaseModel):
+    platform: str
+    url: str
+    campaign: str = ""
+    title: str = ""
+    views_total: int = Field(default=0, ge=0)
+    views_eligible: int = Field(default=0, ge=0)
+    amount_brl: str = "0"
+    status: str = "estimated"
+    payment_reference: str = ""
+
+
+class PublicationUpdate(BaseModel):
+    status: str
+    views_total: int = Field(ge=0)
+    views_eligible: int = Field(ge=0)
+    amount_brl: str
+    payment_reference: str = ""
+
+
 def create_app(data_dir: str | Path | None = None) -> FastAPI:
     root = Path(data_dir or os.environ.get("CORTESBYLRM_DATA")
                 or (Path.home() / ".cortesbylrm")).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     projects_root = root / "projects"
     projects_root.mkdir(exist_ok=True)
+    finance = PublicationLedger(root / "finance.sqlite3")
     lock = threading.RLock()
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cortes-render")
     api = FastAPI(title="CortesByLRM Studio", version="0.2.0")
@@ -123,6 +145,32 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
             "whisper_available": bool(configured_whisper()),
             "transcription_limit_seconds": 900,
         }
+
+    @api.get("/api/revenue")
+    def revenue_summary():
+        return finance.summary()
+
+    @api.get("/api/publications")
+    def publications():
+        return finance.list()
+
+    @api.post("/api/publications", status_code=201)
+    def create_publication(record: PublicationCreate):
+        try:
+            return finance.create(**record.model_dump())
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @api.put("/api/publications/{publication_id}")
+    def update_publication(publication_id: str, record: PublicationUpdate):
+        if not ID_PATTERN.fullmatch(publication_id):
+            raise HTTPException(404, "Publicação não encontrada.")
+        try:
+            return finance.update(publication_id, **record.model_dump())
+        except KeyError as exc:
+            raise HTTPException(404, "Publicação não encontrada.") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @api.get("/api/projects")
     def list_projects():
