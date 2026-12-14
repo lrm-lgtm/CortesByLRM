@@ -22,7 +22,7 @@
     <div class="nav-section">PRÓXIMAS FASES</div>
     <div class="nav-pending"><span>◉</span> Monitor de lives <small>P1</small></div>
     <div class="nav-pending"><span>↗</span> Publicações <small>P2</small></div>
-    <div class="nav-pending"><span>▥</span> Monetização <small>P2</small></div>
+    <button type="button" class="nav-link" data-tab="finance"><span>▥</span> Monetização</button>
     <div class="sidebar-bottom">
       <div class="local-state"><span class="pulse"></span><span>Operação local</span><span id="health-text">verificando</span></div>
       <div class="fineprint">Sem publicação automática · V0.2</div>
@@ -126,6 +126,51 @@
       <section id="library-tab" class="hidden">
         <div class="page-intro"><div><p class="eyebrow">ACERVO</p><h1>Biblioteca</h1><p>Projetos armazenados somente neste computador.</p></div></div>
         <div id="project-list" class="library-grid"><p class="muted">Carregando projetos...</p></div>
+      </section>
+      <section id="finance-tab" class="hidden">
+        <div class="page-intro">
+          <div><p class="eyebrow">CONTROLE FINANCEIRO</p><h1>Monetização</h1>
+            <p>Registre publicações e acompanhe o dinheiro aprovado e recebido — sem somar duas vezes a mesma receita.</p>
+          </div>
+        </div>
+        <div class="metric-grid">
+          <div class="panel metric"><small>Estimado</small><strong id="money-estimated">R$ 0,00</strong><span>Não confirmado</span></div>
+          <div class="panel metric"><small>Aprovado</small><strong id="money-approved">R$ 0,00</strong><span>Pagamento ainda pendente</span></div>
+          <div class="panel metric"><small>Recebido</small><strong id="money-paid">R$ 0,00</strong><span>Registro com referência</span></div>
+        </div>
+        <section class="panel money-panel">
+          <div class="panel-heading"><h3>Registrar publicação</h3><span class="step">Contas manuais</span></div>
+          <form id="money-form">
+            <div class="money-form-grid">
+              <label class="field"><span>Plataforma</span><select name="platform" required>
+                <option value="youtube">YouTube</option><option value="instagram">Instagram</option>
+                <option value="tiktok">TikTok</option><option value="facebook">Facebook</option>
+                <option value="twitch">Twitch</option><option value="kick">Kick</option>
+                <option value="other">Outra</option></select></label>
+              <label class="field"><span>Campanha / cliente</span><input type="text" name="campaign" maxlength="140" placeholder="Nome da campanha"></label>
+              <label class="field"><span>URL publicada</span><input type="url" name="url" required placeholder="https://..."></label>
+              <label class="field"><span>Identificação do corte</span><input type="text" name="title" maxlength="180" placeholder="Corte 01 — história"></label>
+              <label class="field"><span>Visualizações totais</span><input type="number" name="views_total" min="0" value="0" required></label>
+              <label class="field"><span>Visualizações elegíveis</span><input type="number" name="views_eligible" min="0" value="0" required></label>
+              <label class="field"><span>Valor (R$)</span><input type="number" name="amount_brl" min="0" step="0.01" value="0" required></label>
+              <label class="field"><span>Status</span><select name="status">
+                <option value="estimated">Estimado</option><option value="approved">Aprovado</option>
+                <option value="paid">Recebido</option><option value="rejected">Rejeitado</option>
+              </select></label>
+              <label class="field field-wide"><span>Referência do pagamento (obrigatória se recebido)</span><input type="text" name="payment_reference" maxlength="300" placeholder="Comprovante ou identificador privado (não incluir credenciais)"></label>
+            </div>
+            <div class="form-footer"><small>Visualizações totais não são automaticamente remuneradas. Dados e valores são informados manualmente.</small><button type="submit" class="btn btn-main" id="money-submit">Salvar publicação</button></div>
+          </form>
+        </section>
+        <section class="panel money-panel">
+          <div class="panel-heading"><h3>Publicações registradas</h3><span class="step" id="money-count">0 registros</span></div>
+          <div class="money-scroll">
+            <table class="money-table">
+              <thead><tr><th>Campanha / link</th><th>Views total / válidas</th><th>Status</th><th>Valor R$</th><th>Referência</th><th></th></tr></thead>
+              <tbody id="money-rows"><tr><td colspan="6">Nenhuma publicação cadastrada.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
       </section>
     </div>
   </main>
