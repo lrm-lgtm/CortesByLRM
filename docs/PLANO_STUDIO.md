@@ -51,10 +51,15 @@ Limites:
 - Indicadores de tempo por corte, custos e qualidade.
 
 ### R3: negócio e monetização
-- Cadastro de campanhas, regras de uso, duração, canal, prazos e pagamento.
-- CRUD de clientes, trabalhos, valores contratados, custos e pagamento recebido.
-- Controle de publicação manual/assistida, links e visualizações aceitas.
-- Indicadores por campanha, plataforma e cliente. Sem receita inventada.
+- [x] Controle local SQLite de publicações e campanhas informadas manualmente.
+- [x] Status por registro: estimado → aprovado → recebido, ou rejeitado.
+- [x] Evita contagem duplicada quando um registro muda de status.
+- [x] Identificação de recebimentos com referência obrigatória.
+- [x] Painel web de valores estimados, aprovados e efetivamente recebidos.
+- [ ] Cadastro de regulamentos, vigência, direitos e orçamento de cada campanha.
+- [ ] Cadastro de clientes, trabalhos, valores contratados, custos e lucratividade líquida.
+- [ ] Integrações com métricas das plataformas e conciliação bancária.
+- [ ] Exportar relatórios para CSV/PDF.
 
 ### R4: monitor de lives (referência visual recebida)
 - **Somente canais com consentimento ou autorização compatível**.
@@ -85,3 +90,12 @@ Limites:
 - O job gera WAV PCM mono de 16 kHz, executa `whisper-cli -m MODELO -f AUDIO -l pt -osrt -of PREFIXO` e reabre as legendas editáveis.
 - Com legendas existentes, é necessário confirmar substituição; resultados precisam ser revisados para nomes, pontuação e tempos.
 - Não há download automático de modelos, nem inferência garantida sem executável/modelo instalados.
+
+## Operação financeira V0.4
+- A página **Monetização** registra URL, plataforma, campanha, métricas e valor em BRL.
+- A chave de unicidade é (plataforma, URL, campanha): uma publicação na mesma campanha só pode constar uma vez.
+- Atualizações de status modificam o registro, sem criar novas receitas para o mesmo pagamento.
+- Estimado e aprovado são valores em andamento; o total **Recebido** soma apenas os registros classificados como pagos.
+- Valor recebido exige uma referência de pagamento informada manualmente. O aplicativo não confere extratos ou comprovantes.
+- O SQLite é armazenado em `~/.cortesbylrm/finance.sqlite3` por padrão, fora do GitHub público.
+- Não há cálculo de impostos, margens, conversão USD→BRL ou sincronização automática de views nesta versão.
