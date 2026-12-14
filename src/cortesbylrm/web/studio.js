@@ -44,11 +44,13 @@
   function showTab(tab) {
     byId("studio-tab").classList.toggle("hidden", tab !== "studio");
     byId("library-tab").classList.toggle("hidden", tab !== "library");
+    byId("finance-tab").classList.toggle("hidden", tab !== "finance");
     document.querySelectorAll("[data-tab]").forEach(function (node) {
       node.classList.toggle("is-active", node.dataset.tab === tab);
     });
-    byId("breadcrumb-title").textContent = tab === "studio" ? "Studio" : "Biblioteca";
+    byId("breadcrumb-title").textContent = tab === "studio" ? "Studio" : tab === "library" ? "Biblioteca" : "Monetização";
     if (tab === "library") refreshLibrary().catch(showError);
+    if (tab === "finance") refreshFinance().catch(showError);
   }
 
   function showError(error) {
@@ -342,11 +344,102 @@
     }
   }
 
+  function brl(amount) {
+    return Number(amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+  }
+
+  async function refreshFinance() {
+    const [report, entries] = await Promise.all([api("/api/revenue"), api("/api/publications")]);
+    byId("money-estimated").textContent = brl(report.by_status.estimated.amount_brl);
+    byId("money-approved").textContent = brl(report.by_status.approved.amount_brl);
+    byId("money-paid").textContent = brl(report.received_brl);
+    byId("money-count").textContent = report.records + " registros";
+    const tbody = byId("money-rows");
+    if (!entries.length) {
+      tbody.innerHTML = '<tr><td colspan="6">Nenhuma publicação cadastrada.</td></tr>';
+      return;
+    }
+    const statuses = [
+      ["estimated", "Estimado"], ["approved", "Aprovado"],
+      ["paid", "Recebido"], ["rejected", "Rejeitado"],
+    ];
+    tbody.innerHTML = entries.map(function (row) {
+      const select = '<select data-field="status">' + statuses.map(function (option) {
+        return '<option value="' + option[0] + '"' +
+          (row.status === option[0] ? ' selected' : '') + '>' + option[1] + '</option>';
+      }).join("") + '</select>';
+      return '<tr data-row="' + row.id + '">' +
+        '<td><strong>' + escapeHtml(row.title || row.campaign || "Corte") +
+        '</strong><small>' + escapeHtml(row.platform) +
+        (row.campaign ? " · " + escapeHtml(row.campaign) : "") +
+        '</small><a target="_blank" rel="noopener noreferrer" href="' +
+        escapeHtml(row.url) + '">Abrir publicação ↗</a></td>' +
+        '<td><input aria-label="Visualizações totais" data-field="total" type="number" min="0" value="' +
+        row.views_total + '"><input aria-label="Visualizações elegíveis" data-field="eligible" type="number" min="0" value="' +
+        row.views_eligible + '"></td><td>' + select +
+        '</td><td><input data-field="amount" aria-label="Valor em reais" type="number" min="0" step="0.01" value="' +
+        escapeHtml(row.amount_brl) + '"></td><td><input data-field="reference" aria-label="Referência do pagamento" type="text" maxlength="300" value="' +
+        escapeHtml(row.payment_reference) + '" placeholder="Comprovante"></td><td>' +
+        '<button type="button" data-finance-save="' + row.id +
+        '" class="btn btn-outline">Atualizar</button></td></tr>';
+    }).join("");
+  }
+
+  async function createPublication(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = byId("money-submit");
+    const values = Object.fromEntries(new FormData(form).entries());
+    values.views_total = Number(values.views_total);
+    values.views_eligible = Number(values.views_eligible);
+    button.disabled = true;
+    try {
+      await api("/api/publications", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(values),
+      });
+      form.reset();
+      inform("Publicação registrada no controle financeiro.");
+      await refreshFinance();
+    } catch (error) {
+      showError(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function updatePublication(id, row) {
+    const input = function (field) {return row.querySelector('[data-field="' + field + '"]');};
+    const fields = {
+      status: input("status").value,
+      views_total: Number(input("total").value),
+      views_eligible: Number(input("eligible").value),
+      amount_brl: input("amount").value,
+      payment_reference: input("reference").value,
+    };
+    try {
+      await api("/api/publications/" + id, {
+        method: "PUT", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(fields),
+      });
+      inform("Registro atualizado sem criar nova receita.");
+      await refreshFinance();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
   function connectHandlers() {
     document.querySelectorAll("[data-tab]").forEach(function (node) {
       node.addEventListener("click", function () {showTab(node.dataset.tab);});
     });
     byId("new-project").addEventListener("click", openUpload);
+    byId("money-form").addEventListener("submit", createPublication);
+    byId("money-rows").addEventListener("click", function (event) {
+      const button = event.target.closest("[data-finance-save]");
+      if (!button) return;
+      updatePublication(button.dataset.financeSave, button.closest("tr"));
+    });
     byId("back-projects").addEventListener("click", function () {showTab("library");});
     byId("save-edit").addEventListener("click", function () {saveEdit().catch(showError);});
     byId("start-slider").addEventListener("input", function (event) {changeRange("start", event.target.value);});
