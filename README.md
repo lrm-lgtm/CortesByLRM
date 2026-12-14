@@ -2,7 +2,13 @@
 
 Estúdio próprio de cortes verticais, com interface web, motor FFmpeg e biblioteca local. Produção **sem aparecer**, com vídeos próprios/licenciados ou campanhas autorizadas.
 
-> V0.2 em branch de desenvolvimento. Não é um serviço publicado na internet. A integração com YouTube/TikTok/Instagram, monitor de lives e monetização automatizada **ainda não existem**. Transcrição local é opcional e exige o whisper.cpp instalado.
+> V0.2 em branch de desenvolvimento. Não é um serviço publicado na internet. A integração com YouTube/TikTok/Instagram, monitor de lives e monetização automatizada **ainda não existem**. Há controle financeiro **manual** em SQLite. Transcrição local é opcional e exige o whisper.cpp instalado.
+
+## Iniciar no Windows
+
+Com **Python 3.10+**, **FFmpeg** e **FFprobe** no PATH, abra a pasta do projeto e dê dois cliques no arquivo `INICIAR_STUDIO_WINDOWS.bat`. O arquivo cria o ambiente virtual se necessário, instala as dependências Python gratuitas e abre `http://127.0.0.1:8788`.
+
+Este script ainda não foi testado em uma máquina Windows física. Não instala o FFmpeg sozinho e não abre o serviço para a internet. Ele apenas inicia o programa local.
 
 ## Executar a versão Studio (Python 3.10+)
 
@@ -56,6 +62,14 @@ python -m unittest discover -s tests -v
 ~~~
 
 O conjunto inclui geração de um vídeo sintético com FFmpeg, teste da API e uma renderização real. CI GitHub Actions verifica o mesmo fluxo.
+
+## Monetização (controle manual)
+
+Acesse **Monetização** pelo menu. Registre URL, campanha, plataforma, visualizações totais/elegíveis e o valor acordado. Quando o pagamento for aprovado ou recebido, atualize **o mesmo registro**, sem cadastrar a URL novamente.
+
+O sistema soma em **Recebido** somente registros com status `paid`. Para registrar como pago, preencha uma referência real de recebimento. O aplicativo não verifica comprovantes nem converte moedas automaticamente.
+
+Os dados financeiros são armazenados em `~/.cortesbylrm/finance.sqlite3` (ou no diretório escolhido em `CORTESBYLRM_DATA`). Faça backup dessa pasta junto com os projetos. Não envie seus extratos ao GitHub.
 
 ## Segurança
 - O aplicativo inicia **somente em 127.0.0.1** e não possui autenticação. Não publique diretamente em IP público nem abra a porta no roteador.
