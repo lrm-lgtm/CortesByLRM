@@ -4,6 +4,12 @@ Estúdio próprio de cortes verticais, com interface web, motor FFmpeg e bibliot
 
 > V0.2 em branch de desenvolvimento. Não é um serviço publicado na internet. A integração com YouTube/TikTok/Instagram, monitor de lives e monetização automatizada **ainda não existem**. Há controle financeiro **manual** em SQLite. Transcrição local é opcional e exige o whisper.cpp instalado.
 
+## Iniciar no Windows
+
+Com **Python 3.10+**, **FFmpeg** e **FFprobe** no PATH, abra a pasta do projeto e dê dois cliques no arquivo `INICIAR_STUDIO_WINDOWS.bat`. O arquivo cria o ambiente virtual se necessário, instala as dependências Python gratuitas e abre `http://127.0.0.1:8788`.
+
+Este script ainda não foi testado em uma máquina Windows física. Não instala o FFmpeg sozinho e não abre o serviço para a internet. Ele apenas inicia o programa local.
+
 ## Executar a versão Studio (Python 3.10+)
 
 1. Instale Python, FFmpeg e FFprobe na máquina que vai processar os vídeos.
