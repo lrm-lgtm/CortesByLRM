@@ -1,0 +1,76 @@
+# Plano executivo — CortesByLRM Studio
+
+## Princípio
+Objetivo financeiro: cobrar por serviços de edição e participar somente de campanhas de cortes autorizadas. O editor é uma ferramenta para produzir e revisar; visualizações não equivalem a receita.
+
+## Estado atual (entrega V0.2)
+Implementado nesta branch:
+- Interface web responsiva, local, com biblioteca e player.
+- Upload de mídia local MP4/MOV/MKV/WEBM (máximo 512 MiB, máximo 4h).
+- Cadastro da base de direitos e referência da autorização **não verificada automaticamente**.
+- Importação de SRT UTF-8 (máximo 2 MiB).
+- Timeline com início/fim, seleção por marcador do player e até 180s por corte.
+- Sugestões heurísticas baseadas em texto SRT. **Não é seleção por IA/LLM**.
+- Enquadramento 9:16: encaixar ou preencher com ajuste horizontal.
+- Editor de texto das legendas importadas e prévia aproximada.
+- Persistência JSON de projetos no armazenamento local.
+- Fila de exportação FFmpeg (um trabalho simultâneo) e legenda ASS embutida.
+- Download do MP4 depois de gerar.
+- Teste de integração com arquivo de vídeo sintético, quando FFmpeg está presente no runner.
+
+Limites:
+- O navegador ainda não recorta vídeos por um motor de timeline completo.
+- Não há upload por URL, sincronização em nuvem, edição multifaixa, música, revisão automatizada de direitos, autenticação remota, publicação automática, histórico financeiro integrado, IA de transcrição ou monitoramento de lives.
+- Se a página for fechada, o trabalho de renderização pode continuar enquanto o processo local existir, mas a interface não possui reanexação automática ao job após reabrir.
+- O formato MKV/MOV pode não ter prévia em alguns navegadores; FFmpeg ainda pode exportar.
+- O campo de autorização é autodeclarado e a confirmação editorial não substitui permissão legal.
+- O servidor é apenas localhost, não deve ser exposto à internet sem autenticação/proxy seguro.
+
+## Ordem das próximas rodadas
+
+### R0: validar produto mínimo
+- [x] Backend com APIs de projetos e exportação
+- [x] Interface com player, timeline, revisão, legenda e biblioteca
+- [x] Job assíncrono e MP4 legendado
+- [ ] CI com teste de exportação concluído no GitHub
+- [ ] Inspeção humana da saída de vídeo real
+
+### R1: edição útil no dia a dia
+- Transcrição automática local por whisper.cpp e pipeline de diarização opcional.
+- Separação por palavras e estilos de legendas, incluindo revisão de tempos.
+- Reenquadramento manual por região no player e presets prontos.
+- Histórico de exportações persistente e retomada segura de jobs.
+- Refatorar o controle financeiro para uma única entidade por recebimento e estados de transição.
+
+### R2: produção em lotes
+- Seleção assistida de momentos com contextualização e revisão.
+- Fila robusta com stop/retry e persistência.
+- Produção de 5–15 clipes do mesmo material, evitando trechos duplicados.
+- Indicadores de tempo por corte, custos e qualidade.
+
+### R3: negócio e monetização
+- Cadastro de campanhas, regras de uso, duração, canal, prazos e pagamento.
+- CRUD de clientes, trabalhos, valores contratados, custos e pagamento recebido.
+- Controle de publicação manual/assistida, links e visualizações aceitas.
+- Indicadores por campanha, plataforma e cliente. Sem receita inventada.
+
+### R4: monitor de lives (referência visual recebida)
+- **Somente canais com consentimento ou autorização compatível**.
+- Detectar lives via APIs e métodos permitidos; observar limites das plataformas.
+- Capturar blocos de 15 minutos se o titular permitir.
+- Rotação do armazenamento, quotas e logs; interromper por limite de disco.
+- Indexação, transcrição e envio de sugestões para revisão no Studio.
+
+## Gate do negócio
+- Primeira receita paga rastreável = validação do modelo.
+- Não comprar anúncios, cursos ou software premium durante a validação.
+- Não assumir que qualquer corte de Marçal, Cariani ou terceiros é legalmente monetizável.
+- Separar receita estimada, aprovada e efetivamente recebida; custos antes do lucro.
+
+## Segurança e aceite
+- Sem dados privados no repositório público; vídeos e tokens fora do Git.
+- Validação de tipo de mídia via FFprobe e limites de upload.
+- Servidor vinculado a 127.0.0.1; sem API remota pública.
+- Nenhum download externo não autorizado; sem shell injection.
+- Revisão editorial exigida antes de exportar.
+- Testes de intervalo, legenda, autorização declarada, upload e saída FFmpeg.
