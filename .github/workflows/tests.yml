@@ -20,5 +20,7 @@ jobs:
           ffmpeg -filters 2>&1 | grep -E ' ass | subtitles '
       - name: Install studio and test dependencies
         run: python -m pip install -e ".[studio,test]"
+      - name: Check browser JavaScript syntax
+        run: node --check src/cortesbylrm/web/studio.js
       - name: Run unit and real MP4 export tests
         run: python -m unittest discover -s tests -v
