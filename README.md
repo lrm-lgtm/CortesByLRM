@@ -1,59 +1,64 @@
-# CortesByLRM
+# CortesByLRM Studio
 
-Pipeline local e auditável para criar cortes verticais **sem precisar aparecer**, com materiais autorizados e controle financeiro de campanhas. Repositório público: **não envie mídias de clientes, contratos, tokens ou credenciais**.
+Estúdio próprio de cortes verticais, com interface web, motor FFmpeg e biblioteca local. Produção **sem aparecer**, com vídeos próprios/licenciados ou campanhas autorizadas.
 
-## P0 — o que já está implementado nesta branch
+> V0.2 em branch de desenvolvimento. Não é um serviço publicado na internet. A integração com YouTube/TikTok/Instagram, monitor de lives, transcrição IA e monetização automatizada **ainda não existem**.
 
-- Importação de transcrição SRT, sugestão heurística de cortes entre 15 e 60 segundos.
-- Manifesto JSON registrando base de direitos, evidência declarada e revisão obrigatória.
-- Exportação local de vídeos 9:16 via FFmpeg (sem crop agressivo), com legendas **SRT separadas**.
-- Registro de visualizações totais/elegíveis e valor em R$ com status estimado/aprovado/recebido.
-- Testes unitários sem dependências externas e CI GitHub Actions.
+## Executar a versão Studio (Python 3.10+)
 
-**O programa não baixa vídeos, não valida juridicamente a prova, não publica automaticamente e não garante viralização.** Revisão editorial/autoral antes de qualquer postagem é obrigatória.
+1. Instale Python, FFmpeg e FFprobe na máquina que vai processar os vídeos.
+2. Baixe o projeto ou use Git:
 
-## Executar (Python 3.10+)
-
-```bash
+~~~bash
 git clone https://github.com/lrm-lgtm/CortesByLRM.git
 cd CortesByLRM
-git switch feat/p0-pipeline-cortes-2026-10
+git switch feat/studio-web-v02-2026-12
 python -m venv .venv
-# Ative o ambiente virtual (Windows: .venv\\Scripts\\activate)
-python -m pip install -e .
+~~~
+
+3. Ative o ambiente virtual:
+   - Windows PowerShell: .venv\Scripts\Activate.ps1
+   - Linux/macOS: source .venv/bin/activate
+
+4. Instale e execute:
+
+~~~bash
+python -m pip install -e ".[studio]"
+cortesbylrm-studio
+~~~
+
+5. Abra **http://127.0.0.1:8788** no navegador da mesma máquina.
+
+O arquivo de mídia e o projeto ficam em ~/.cortesbylrm/projects/ (ou no diretório definido pela variável CORTESBYLRM_DATA). Arquivos locais nunca são enviados pelo aplicativo a provedores externos. A interface exige referência da autorização, mas não valida juridicamente seu conteúdo.
+
+## Primeiro corte
+- Clique em **Novo projeto** e envie um MP4 próprio ou autorizado (até 512 MiB).
+- Inclua SRT em UTF-8, se tiver; não existe transcrição automática integrada ainda.
+- Abra o vídeo, selecione o trecho na timeline e ajuste fit/fill.
+- Revise as legendas, salve, marque a confirmação editorial e exporte.
+- Ao terminar, clique em **Baixar vídeo pronto**. A saída final é 1080×1920 H.264/AAC (quando existe áudio), com legenda embutida se o projeto tiver SRT.
+
+A prévia do browser é aproximada: as legendas embutidas e o recorte real são aplicados pelo FFmpeg. É necessário verificar o MP4 final antes de publicar.
+
+## Testes
+
+~~~bash
+python -m pip install -e ".[studio,test]"
 python -m unittest discover -s tests -v
-```
+~~~
 
-É necessário instalar `ffmpeg` e disponibilizá-lo no PATH **apenas para renderizar MP4**. Para sugerir trechos e registrar receitas, Python basta.
+O conjunto inclui geração de um vídeo sintético com FFmpeg, teste da API e uma renderização real. CI GitHub Actions verifica o mesmo fluxo.
 
-### 1. Planejar cortes de material local autorizado
+## Segurança
+- O aplicativo inicia **somente em 127.0.0.1** e não possui autenticação. Não publique diretamente em IP público nem abra a porta no roteador.
+- Upload de vídeo limitado a 512 MiB e duração máxima de 4h; corte máximo de 180s.
+- Somente arquivos locais, sem download de material de terceiros.
+- Não comitar vídeos, contratos privados, tokens nem credenciais no repositório público.
+- O uso comercial de vídeos exige direitos/autorizações adequados, e cada rede tem regras próprias de monetização.
 
-```bash
-cortesbylrm plan --video media/original.mp4 --srt media/original.srt \
-  --basis campanha --proof "https://endereco-do-regulamento-ou-autorizacao" \
-  --campaign "Nome da campanha" --output data/plano.json
-```
+## Onde estamos
+- [Plano de execução e próximas rodadas](docs/PLANO_STUDIO.md)
+- [Histórico do pipeline inicial P0](docs/P0.md)
+- [Pull request do pipeline P0](https://github.com/lrm-lgtm/CortesByLRM/pull/1)
 
-A base `proprio` serve para vídeos realmente seus; `licenciado` pressupõe autorização verificável; `campanha` requer conferir regras de uso, prazo e plataforma. O campo `--proof` é uma referência informada pelo operador, **não uma validação automática**.
-
-### 2. Conferir plano e gerar um corte
-
-```bash
-cortesbylrm render --manifest data/plano.json --clip 1 --dry-run
-cortesbylrm render --manifest data/plano.json --clip 1 --outdir out
-```
-
-Gera `out/corte_01.mp4` e `out/corte_01.srt`. As legendas ainda não aparecem embutidas no MP4; abra o SRT no seu editor antes de publicar. A transcrição deve ter duração suficiente para obter sugestões. Use `examples/demo.srt` com um **vídeo próprio** de teste para conhecer o fluxo.
-
-### 3. Registrar o resultado financeiro
-
-```bash
-cortesbylrm record --platform youtube --url https://example.org/clip \
-  --views 10000 --eligible-views 2000 --status estimated --amount 4.00 \
-  --campaign "Campanha teste"
-cortesbylrm report
-```
-
-`estimated` = estimativa, `approved` = valor aprovado na campanha e `paid` = valor realmente recebido. **Não registre o mesmo pagamento duas vezes como receitas distintas**: a migração de status por ID será feita na P1.
-
-Ver planejamento e limites detalhados em [docs/P0.md](docs/P0.md).
+**Foco:** primeiro um corte utilizável e validado, depois IA automática, lotes e monitoramento de lives.
