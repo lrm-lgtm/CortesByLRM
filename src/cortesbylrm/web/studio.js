@@ -3,7 +3,7 @@
 /* CortesByLRM Studio V0.2: cliente local, sem bibliotecas externas. */
 (function () {
   const byId = (id) => document.getElementById(id);
-  const state = {project: null, edit: null, timer: null, saving: false};
+  const state = {project: null, edit: null, timer: null, saving: false, whisperAvailable: false, transcribeTimer: null};
   const video = byId("preview-video");
 
   function escapeHtml(value) {
@@ -69,6 +69,7 @@
     video.src = project.media_url;
     video.load();
     renderEditor();
+    refreshTranscriptionControl();
     loadSuggestions().catch(showError);
     showTab("studio");
   }
@@ -261,6 +262,86 @@
     }
   }
 
+  function refreshTranscriptionControl() {
+    const button = byId("transcribe-button");
+    if (!button) return;
+    const project = state.project;
+    const allowed = state.whisperAvailable && Boolean(project && project.has_audio && project.duration <= 900);
+    button.disabled = !allowed;
+    const hint = byId("transcribe-hint");
+    if (!state.whisperAvailable) {
+      hint.textContent = "Requer whisper-cli e CORTESBYLRM_WHISPER_MODEL configurados localmente.";
+    } else if (project && !project.has_audio) {
+      hint.textContent = "Este vídeo não possui faixa de áudio.";
+    } else if (project && project.duration > 900) {
+      hint.textContent = "Versão beta: transcrição automática limitada a 15 minutos.";
+    } else {
+      hint.textContent = "Reconhecimento offline no seu computador; confira a transcrição antes de publicar.";
+    }
+  }
+
+  async function transcribeProject() {
+    const project = state.project;
+    if (!project || !state.whisperAvailable) return;
+    const replace = Boolean(state.edit && state.edit.cues && state.edit.cues.length);
+    if (replace && !window.confirm("Substituir todas as legendas existentes pela nova transcrição?")) return;
+    const button = byId("transcribe-button");
+    const status = byId("transcribe-status");
+    button.disabled = true;
+    status.textContent = "Iniciando transcrição local...";
+    try {
+      await saveEdit();
+      const job = await api("/api/projects/" + project.id + "/transcriptions", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({language: "pt", replace_existing: replace}),
+      });
+      if (state.transcribeTimer) clearInterval(state.transcribeTimer);
+      let done = false;
+      const check = async function () {
+        if (!state.project || state.project.id !== project.id) {
+          done = true;
+          if (state.transcribeTimer) clearInterval(state.transcribeTimer);
+          state.transcribeTimer = null;
+          return;
+        }
+        try {
+          const latest = await api("/api/projects/" + project.id + "/jobs/" + job.id);
+          if (latest.status === "ready") {
+            done = true;
+            if (state.transcribeTimer) clearInterval(state.transcribeTimer);
+            state.transcribeTimer = null;
+            status.textContent = "Transcrição concluída: " + latest.captions + " legendas. Revise o texto.";
+            const refreshed = await api("/api/projects/" + project.id);
+            state.project = refreshed;
+            state.edit = JSON.parse(JSON.stringify(refreshed.edit));
+            renderEditor();
+            await loadSuggestions();
+            refreshTranscriptionControl();
+          } else if (latest.status === "failed") {
+            done = true;
+            if (state.transcribeTimer) clearInterval(state.transcribeTimer);
+            state.transcribeTimer = null;
+            status.textContent = "Falha: " + (latest.error || "erro não informado");
+            refreshTranscriptionControl();
+          } else {
+            status.textContent = latest.status === "running" ? "Transcrevendo áudio com Whisper..." : "Aguardando worker...";
+          }
+        } catch (error) {
+          done = true;
+          if (state.transcribeTimer) clearInterval(state.transcribeTimer);
+          state.transcribeTimer = null;
+          refreshTranscriptionControl();
+          showError(error);
+        }
+      };
+      await check();
+      if (!done) state.transcribeTimer = setInterval(check, 2000);
+    } catch (error) {
+      refreshTranscriptionControl();
+      showError(error);
+    }
+  }
+
   function connectHandlers() {
     document.querySelectorAll("[data-tab]").forEach(function (node) {
       node.addEventListener("click", function () {showTab(node.dataset.tab);});
@@ -313,6 +394,7 @@
     });
     video.addEventListener("timeupdate", updatePreviewCaption);
     byId("export-button").addEventListener("click", function () {exportVideo().catch(showError);});
+    byId("transcribe-button").addEventListener("click", function () {transcribeProject().catch(showError);});
     byId("upload-form").addEventListener("submit", async function (event) {
       event.preventDefault();
       const button = byId("upload-button");
@@ -339,6 +421,8 @@
     try {
       const health = await api("/api/health");
       byId("health-text").textContent = health.ffmpeg && health.ffprobe ? "FFmpeg OK" : "FFmpeg ausente";
+      state.whisperAvailable = Boolean(health.whisper_available);
+      refreshTranscriptionControl();
       if (!health.ffmpeg || !health.ffprobe) inform("Instale FFmpeg e FFprobe para importar e exportar.", true);
     } catch (error) {
       byId("health-text").textContent = "indisponível";
