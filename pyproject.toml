@@ -4,13 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cortesbylrm"
-version = "0.1.0"
-description = "Pipeline local de cortes verticais com documentação de direitos e controle de receita."
+version = "0.2.0"
+description = "Editor local de cortes verticais com controle de direitos e exportação FFmpeg."
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+studio = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "python-multipart>=0.0.9,<1"]
+test = ["httpx>=0.27,<1"]
+
 [project.scripts]
 cortesbylrm = "cortesbylrm.cli:main"
+cortesbylrm-studio = "cortesbylrm.studio:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+cortesbylrm = ["web/*.html", "web/*.js", "web/*.css"]
