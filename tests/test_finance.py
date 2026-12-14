@@ -56,6 +56,12 @@ class FinanceLedgerTests(unittest.TestCase):
         from cortesbylrm.studio import create_app
         with tempfile.TemporaryDirectory() as td:
             with TestClient(create_app(Path(td))) as client:
+                blocked = client.post(
+                    "/api/publications",
+                    headers={"Origin": "https://outro-site.example"},
+                    json={"platform":"youtube", "url":"https://example.com/other"},
+                )
+                self.assertEqual(blocked.status_code, 403)
                 new = client.post("/api/publications", json={
                     "platform":"instagram", "url":"https://example.com/video",
                     "campaign":"Cliente A", "amount_brl":"89.90",
