@@ -8,8 +8,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Testes unitários (sem dependências externas)
-        run: PYTHONPATH=src python -m unittest discover -s tests -v
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          command -v ffmpeg
+          command -v ffprobe
+          ffmpeg -filters 2>&1 | grep -E ' ass | subtitles '
+      - name: Install studio and test dependencies
+        run: python -m pip install -e ".[studio,test]"
+      - name: Run unit and real MP4 export tests
+        run: python -m unittest discover -s tests -v
